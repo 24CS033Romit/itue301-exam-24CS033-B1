@@ -2,6 +2,10 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
 api.interceptors.request.use((config) => {
@@ -13,6 +17,22 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+export function extractErrorMessage(err, fallbackMessage) {
+  if (err?.response?.data?.message) {
+    return err.response.data.message;
+  }
+
+  if (err?.code === 'ECONNABORTED') {
+    return 'Request timed out. Please verify the backend server and database connection.';
+  }
+
+  if (!err?.response) {
+    return 'Cannot connect to the SwiftParcel backend server. Ensure the backend is running on port 5000.';
+  }
+
+  return `${fallbackMessage} (HTTP ${err.response.status})`;
+}
 
 function authHeaders(token) {
   return {
@@ -37,6 +57,14 @@ export async function getHubs() {
   return response.data;
 }
 
+export async function getHubsWithCacheInfo() {
+  const response = await api.get('/hubs');
+  return {
+    ...response.data,
+    cacheStatus: response.headers?.['x-cache'] || null,
+  };
+}
+
 export async function createParcel(parcelData, token) {
   const response = await api.post('/parcels', parcelData, authHeaders(token));
   return response.data;
@@ -53,6 +81,25 @@ export async function cancelParcel(parcelId, token) {
     {},
     authHeaders(token)
   );
+  return response.data;
+}
+
+export async function getAgentParcels(token) {
+  const response = await api.get('/parcels', authHeaders(token));
+  return response.data;
+}
+
+export async function updateParcelStatus(parcelId, status, token) {
+  const response = await api.patch(
+    `/parcels/${parcelId}/status`,
+    { status },
+    authHeaders(token)
+  );
+  return response.data;
+}
+
+export async function toggleHubStatus(hubId, token) {
+  const response = await api.patch(`/hubs/${hubId}`, {}, authHeaders(token));
   return response.data;
 }
 

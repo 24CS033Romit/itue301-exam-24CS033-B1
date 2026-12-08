@@ -53,6 +53,7 @@ itue301-exam-24CS033-B1/
 │   │   ├── hubRoutes.js
 │   │   └── parcelRoutes.js
 │   ├── tests/
+│   │   ├── agent.test.js
 │   │   ├── auth.test.js
 │   │   ├── task3.test.js
 │   │   ├── task4.test.js
@@ -154,6 +155,7 @@ The React + Vite app runs on `http://localhost:5173` (`/` opens `LoginPage`, `/h
 | `GET` | `/api/v1/hubs` | Public | List all courier hubs (`node-cache` 60s TTL with `X-Cache: MISS/HIT`) | `200`, `500` |
 | `PATCH` | `/api/v1/hubs/:id` | Agent (`agent`) | Toggle `isOperational` status of a hub and invalidate `hubs:all` cache | `200`, `400`, `401`, `403`, `404` |
 | `POST` | `/api/v1/parcels` | Customer (`customer`) | Validate payload, verify operational origin hub, compute charge server-side, generate `trackingId`, save parcel, emit `parcel-booked` | `201`, `400`, `401`, `403` |
+| `GET` | `/api/v1/parcels` | Agent (`agent`) | List all parcels (sanitized fields, sorted newest first, populated `originHubId`) for the Agent Dashboard | `200`, `401`, `403` |
 | `GET` | `/api/v1/parcels/my` | Customer (`customer`) | Fetch logged-in customer's parcels sorted newest first (`createdAt: -1`), populated with `originHubId` (`name`, `city`) | `200`, `401`, `403` |
 | `PATCH` | `/api/v1/parcels/:id/cancel` | Authenticated owner | Cancel a parcel if owned by `req.user.id` and current status is `booked` | `200`, `400`, `401`, `403`, `404` |
 | `PATCH` | `/api/v1/parcels/:id/status` | Agent (`agent`) | Advance parcel status strictly forward (`booked` → `in-transit` → `out-for-delivery` → `delivered`) | `200`, `400`, `401`, `403`, `404` |

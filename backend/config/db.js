@@ -11,12 +11,25 @@ async function connectDB(uri = process.env.MONGO_URI) {
     tls.DEFAULT_MAX_VERSION = 'TLSv1.2';
   }
 
-  const conn = await mongoose.connect(uri, {
-    family: 4,
-    autoSelectFamily: false,
-    serverSelectionTimeoutMS: 10000,
-  });
-  return conn;
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const conn = await mongoose.connect(uri, {
+        family: 4,
+        autoSelectFamily: false,
+        serverSelectionTimeoutMS: 10000,
+      });
+      return conn;
+    } catch (error) {
+      const isTransientTls =
+        error?.name === 'MongoNetworkError' ||
+        error?.message?.includes('SSL routines');
+      if (!isTransientTls || attempt === maxAttempts) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
 }
 
 module.exports = connectDB;

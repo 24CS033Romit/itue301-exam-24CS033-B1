@@ -12,12 +12,13 @@ const parcelRoutes = require('./routes/parcelRoutes');
 require('./listeners/notificationListener');
 
 const app = express();
+app.set('etag', false);
 
 // 1. Global request logger
 app.use(requestLogger);
 
 // 2. CORS & JSON body parser
-app.use(cors());
+app.use(cors({ exposedHeaders: ['X-Cache'] }));
 app.use(express.json());
 
 // 3. API routers

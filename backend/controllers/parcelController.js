@@ -59,6 +59,24 @@ async function createParcel(req, res, next) {
   }
 }
 
+async function getAllParcels(req, res, next) {
+  try {
+    const parcels = await Parcel.find({})
+      .select(
+        'trackingId originHubId destinationCity weightKg serviceType status charge createdAt updatedAt'
+      )
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city');
+
+    return res.status(200).json({
+      success: true,
+      data: parcels,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function getMyParcels(req, res, next) {
   try {
     const parcels = await Parcel.find({ customerId: req.user.id })
@@ -142,6 +160,7 @@ async function updateParcelStatus(req, res, next) {
 
 module.exports = {
   createParcel,
+  getAllParcels,
   getMyParcels,
   cancelParcel,
   updateParcelStatus,

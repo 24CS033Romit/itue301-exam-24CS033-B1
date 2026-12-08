@@ -244,3 +244,99 @@ test('Auth 8, 9, 10 & 11: JWT verification, customer route, agent route, and cus
     assert.equal(agentRes.status, 200);
   });
 });
+
+test('Auth 13: Register validates email/phone format, accepts empty optional phone, and hides sensitive DB/500 errors', async (t) => {
+  await withServer(async (baseUrl) => {
+    const badEmailRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test User',
+        email: 'not-an-email',
+        password: 'Password123',
+      }),
+    });
+    assert.equal(badEmailRes.status, 400);
+
+    const badPhoneRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test User',
+        email: 'valid@example.com',
+        password: 'Password123',
+        phone: 'abc',
+      }),
+    });
+    assert.equal(badPhoneRes.status, 400);
+  });
+
+  t.mock.method(Customer, 'create', async (doc) => ({
+    _id: 'cust-empty-phone',
+    name: doc.name,
+    email: doc.email,
+    phone: doc.phone,
+    role: doc.role,
+  }));
+
+  await withServer(async (baseUrl) => {
+    const emptyPhoneRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'No Phone User',
+        email: 'nophone@example.com',
+        password: 'Password123',
+        phone: '',
+      }),
+    });
+    const emptyPhoneBody = await emptyPhoneRes.json();
+    assert.equal(emptyPhoneRes.status, 201);
+    assert.equal(emptyPhoneBody.data.phone, undefined);
+  });
+
+  // Database connection error -> 503 with safe message (no Atlas hostname leaked)
+  t.mock.method(Customer, 'create', async () => {
+    const err = new Error(
+      'connection to ac-ke69ejz-shard-00-01.y5ebavj.mongodb.net failed'
+    );
+    err.name = 'MongoNetworkError';
+    throw err;
+  });
+
+  await withServer(async (baseUrl) => {
+    const dbErrRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test User',
+        email: 'valid@example.com',
+        password: 'Password123',
+      }),
+    });
+    const dbErrBody = await dbErrRes.json();
+    assert.equal(dbErrRes.status, 503);
+    assert.equal(dbErrBody.success, false);
+    assert.doesNotMatch(dbErrBody.message, /mongodb\.net/);
+  });
+
+  // Unexpected server error -> 500 without leaking internal error details
+  t.mock.method(Customer, 'create', async () => {
+    throw new Error('Internal secret detail');
+  });
+
+  await withServer(async (baseUrl) => {
+    const errRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test User',
+        email: 'valid2@example.com',
+        password: 'Password123',
+      }),
+    });
+    const errBody = await errRes.json();
+    assert.equal(errRes.status, 500);
+    assert.equal(errBody.message, 'Internal server error');
+  });
+});

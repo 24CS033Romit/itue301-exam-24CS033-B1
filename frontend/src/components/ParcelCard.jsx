@@ -26,6 +26,8 @@ const STATUS_COLOR_MAP = {
   },
 };
 
+const DELIVERY_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+
 function ParcelCard({
   trackingId,
   destinationCity,
@@ -36,6 +38,7 @@ function ParcelCard({
   onCancel,
 }) {
   const badgeStyle = STATUS_COLOR_MAP[status] || STATUS_COLOR_MAP.cancelled;
+  const flowIndex = DELIVERY_FLOW.indexOf(status);
 
   return (
     <article className="parcel-card">
@@ -53,6 +56,21 @@ function ParcelCard({
           </span>
         </div>
       </div>
+
+      {flowIndex !== -1 && (
+        <div
+          className="flow-track parcel-card-flow"
+          aria-label={`Delivery stage ${flowIndex + 1} of 4`}
+        >
+          {DELIVERY_FLOW.map((step, idx) => (
+            <span
+              key={step}
+              className={`flow-dot ${idx <= flowIndex ? 'completed' : ''}`}
+              title={step}
+            />
+          ))}
+        </div>
+      )}
 
       <dl className="parcel-details">
         <div className="parcel-detail-row">

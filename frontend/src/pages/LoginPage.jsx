@@ -85,7 +85,7 @@ function LoginPage() {
         setSuccessMessage('Account created successfully. Sign in to continue.');
       } catch (err) {
         setError(
-          err.response?.data?.message || 'Unable to register. Please try again.'
+          extractErrorMessage(err, 'Unable to register. Please try again.')
         );
       } finally {
         setSubmitting(false);
@@ -110,7 +110,10 @@ function LoginPage() {
       navigate(userData.role === 'agent' ? '/agent' : '/book');
     } catch (err) {
       setError(
-        err.response?.data?.message || 'Unable to sign in. Please check your credentials.'
+        extractErrorMessage(
+          err,
+          'Unable to sign in. Please check your credentials.'
+        )
       );
     } finally {
       setSubmitting(false);
@@ -289,3 +292,5 @@ function LoginPage() {
     </div>
   );
 }
+
+export default LoginPage;
