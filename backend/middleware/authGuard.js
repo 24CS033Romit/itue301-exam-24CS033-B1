@@ -30,6 +30,7 @@ function authGuard(req, res, next) {
     req.user = {
       id: decoded.id,
       role: decoded.role,
+      ...(decoded.email ? { email: decoded.email } : {}),
     };
     return next();
   } catch (error) {

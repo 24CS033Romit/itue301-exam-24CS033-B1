@@ -1,4 +1,6 @@
 const Parcel = require('../models/Parcel');
+const Customer = require('../models/Customer');
+const parcelEvents = require('../events/parcelEvents');
 const {
   calculateCharge,
   ensureOperationalOriginHub,
@@ -33,6 +35,19 @@ async function createParcel(req, res, next) {
       serviceType,
       charge,
       status: 'booked',
+    });
+
+    let customerEmail = req.user.email;
+    if (!customerEmail) {
+      const customer = await Customer.findById(req.user.id).select('email');
+      customerEmail = customer?.email || '';
+    }
+
+    // Emit event without awaiting the 2s notification so HTTP 201 returns immediately
+    parcelEvents.emit('parcel-booked', {
+      trackingId: parcel.trackingId,
+      destinationCity: parcel.destinationCity,
+      customerEmail,
     });
 
     return res.status(201).json({

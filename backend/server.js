@@ -8,6 +8,9 @@ const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
 
+// Register parcel notification listener once on startup
+require('./listeners/notificationListener');
+
 const app = express();
 
 // 1. Global request logger

@@ -61,3 +61,23 @@ This API uses resource-oriented URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v
 | Before lazy loading | `328.88 kB` (`106.70 kB` gzip) — `dist/assets/index-JhK5r3hK.js` |
 | After lazy loading | `330.30 kB` (`107.32 kB` gzip) — `dist/assets/index-CuK2vOld.js` (+ `AgentPanel-Cyc4fVd6.js`: `0.63 kB`) |
 
+---
+
+## Task 5: Hub Caching (`node-cache`) & Asynchronous Notifications (`EventEmitter`)
+
+### Hub Caching (`backend/utils/cache.js`, `backend/controllers/hubController.js`)
+- **Cache key & TTL:** Uses a single shared `NodeCache` instance storing all hubs under key `hubs:all` with a **60-second** TTL (`stdTTL: 60`).
+- **Meaning of `X-Cache` headers on `GET /api/v1/hubs`:**
+  - `X-Cache: MISS` — Data was not found in memory (expired, invalidated, or first request), so the server queried MongoDB, stored the result in `hubs:all` for 60 seconds, and returned the fresh list.
+  - `X-Cache: HIT` — Data was served directly from the in-memory `node-cache` without querying MongoDB.
+- **Cache invalidation on `PATCH /api/v1/hubs/:id`:** After an authorized agent successfully saves the toggled `isOperational` flag to MongoDB, the controller calls `cache.del('hubs:all')`. If the hub is not found or the database write fails, the cache is not invalidated. The next `GET /api/v1/hubs` sees a `MISS` and refreshes the cache with updated data.
+
+### Event-Driven Notifications (`backend/events/parcelEvents.js`, `backend/listeners/notificationListener.js`)
+- **Shared EventEmitter:** `ParcelEventEmitter` extends Node.js `EventEmitter` and exports one shared `parcelEvents` singleton instance.
+- **Listener Registration:** `server.js` imports `backend/listeners/notificationListener.js` once at startup so the `parcel-booked` listener is registered once.
+- **Notification Flow:**
+  1. In `POST /api/v1/parcels`, after `Parcel.create()` succeeds, the controller resolves the customer's email (`req.user.email` or a `Customer` lookup) and calls `parcelEvents.emit('parcel-booked', { trackingId, destinationCity, customerEmail })`.
+  2. The listener logs `[NOTIFY] start` with an ISO timestamp, simulates ~2 seconds of SMS processing via an awaited `setTimeout` delay, and logs `[NOTIFY] done` with an ISO timestamp. Errors inside the listener are caught and logged without crashing the server.
+- **Why HTTP `201` returns immediately:** `EventEmitter.emit()` triggers the listener without `await`ing the asynchronous 2-second SMS simulation in the request handler, so the client receives the HTTP `201` booking confirmation right away while notification processing finishes in the background.
+
+

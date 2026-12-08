@@ -4,6 +4,16 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
+api.interceptors.request.use((config) => {
+  if (!config.headers.Authorization) {
+    const storedToken = localStorage.getItem('swiftparcel_token');
+    if (storedToken) {
+      config.headers.Authorization = `Bearer ${storedToken}`;
+    }
+  }
+  return config;
+});
+
 function authHeaders(token) {
   return {
     headers: {

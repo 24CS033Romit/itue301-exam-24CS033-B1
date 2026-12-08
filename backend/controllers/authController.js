@@ -16,21 +16,43 @@ async function register(req, res, next) {
   try {
     const { name, email, password, phone } = req.body || {};
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password.trim()
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Name, email, and password are required',
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long',
+      });
+    }
+
+    if (phone !== undefined && phone !== null && typeof phone !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone must be a valid string',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Always force role to 'customer'; ignore any role provided by client
     const customer = await Customer.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
-      phone,
+      phone: typeof phone === 'string' ? phone.trim() : undefined,
       role: 'customer',
     });
 
@@ -48,14 +70,19 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required',
       });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
     const customer = await Customer.findOne({ email: normalizedEmail }).select(
       '+password'
     );
@@ -83,7 +110,11 @@ async function login(req, res, next) {
     }
 
     const token = jwt.sign(
-      { id: customer._id.toString(), role: customer.role },
+      {
+        id: customer._id.toString(),
+        role: customer.role,
+        email: customer.email,
+      },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );

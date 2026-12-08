@@ -205,6 +205,9 @@ test('POST /api/v1/parcels validates input, rejects missing/non-operational hub 
 
   t.mock.method(Parcel, 'exists', async () => null);
   t.mock.method(Parcel, 'create', async (doc) => ({ _id: 'parcel-1', ...doc }));
+  t.mock.method(Customer, 'findById', () => ({
+    select: async () => ({ email: 'cust1@example.com' }),
+  }));
 
   await withServer(async (baseUrl) => {
     // validateParcel fails before DB operations
