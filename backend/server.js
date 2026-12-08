@@ -47,6 +47,9 @@ async function startServer() {
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);
+    console.error(
+      'Hint: Verify MONGO_URI, MongoDB Atlas Network Access (IP allowlist), and outbound port 27017 connectivity.'
+    );
     process.exit(1);
   }
 }

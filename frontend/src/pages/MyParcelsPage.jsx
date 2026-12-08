@@ -89,6 +89,7 @@ function MyParcelsPage() {
     <section className="page-container">
       <div className="page-header page-header-row">
         <div>
+          <span className="eyebrow-label accent">SHIPMENT TRACKER</span>
           <h1>My Parcels</h1>
           <p className="subtitle">
             Showing shipments for {customer?.name || customer?.email || 'Customer'}

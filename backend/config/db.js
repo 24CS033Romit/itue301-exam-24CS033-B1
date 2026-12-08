@@ -14,6 +14,7 @@ async function connectDB(uri = process.env.MONGO_URI) {
   const conn = await mongoose.connect(uri, {
     family: 4,
     autoSelectFamily: false,
+    serverSelectionTimeoutMS: 10000,
   });
   return conn;
 }

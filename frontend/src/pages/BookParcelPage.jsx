@@ -1,17 +1,21 @@
 import { useContext, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { createParcel, getHubs } from '../services/api';
 
 function BookParcelPage() {
   const { token, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefill = location.state || {};
 
   const [hubs, setHubs] = useState([]);
   const [loadingHubs, setLoadingHubs] = useState(true);
   const [originHubId, setOriginHubId] = useState('');
-  const [destinationCity, setDestinationCity] = useState('');
-  const [weightKg, setWeightKg] = useState('1');
+  const [destinationCity, setDestinationCity] = useState(
+    prefill.destinationCity || ''
+  );
+  const [weightKg, setWeightKg] = useState(prefill.weightKg || '1');
   const [serviceType, setServiceType] = useState('standard');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -109,6 +113,7 @@ function BookParcelPage() {
     <section className="page-container narrow">
       <div className="card">
         <div className="card-header">
+          <span className="eyebrow-label accent">NEW SHIPMENT</span>
           <h1>Book a Parcel</h1>
           <p className="subtitle">
             Enter shipment details to view the estimated fare and confirm booking.

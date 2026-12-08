@@ -1,3 +1,21 @@
+function isDatabaseConnectionError(err) {
+  if (!err) return false;
+  const connectionErrorNames = new Set([
+    'MongoNetworkError',
+    'MongoServerSelectionError',
+    'MongoTimeoutError',
+    'MongooseServerSelectionError',
+  ]);
+  if (connectionErrorNames.has(err.name)) {
+    return true;
+  }
+  return (
+    typeof err.message === 'string' &&
+    (err.message.includes('buffering timed out') ||
+      err.message.includes('SSL routines'))
+  );
+}
+
 function mapDatabaseError(err) {
   if (err && err.name === 'ValidationError') {
     const messages = Object.values(err.errors || {}).map((item) => item.message);
@@ -11,6 +29,12 @@ function mapDatabaseError(err) {
   if (duplicateCode === 11000) {
     const keySource = err.keyValue || err.keyPattern || {};
     const fields = Object.keys(keySource);
+    if (fields.includes('email')) {
+      return {
+        statusCode: 409,
+        message: 'An account with this email already exists',
+      };
+    }
     const fieldText = fields.length > 0 ? fields.join(', ') : 'field';
     return {
       statusCode: 409,
@@ -25,9 +49,23 @@ function mapDatabaseError(err) {
     };
   }
 
+  if (isDatabaseConnectionError(err)) {
+    return {
+      statusCode: 503,
+      message: 'Database connection failed. Please try again shortly.',
+    };
+  }
+
+  if (err && err.statusCode) {
+    return {
+      statusCode: err.statusCode,
+      message: err.message,
+    };
+  }
+
   return {
-    statusCode: err?.statusCode || 500,
-    message: err?.message || 'Internal server error',
+    statusCode: 500,
+    message: 'Internal server error',
   };
 }
 
@@ -38,6 +76,12 @@ function errorHandler(err, req, res, next) {
   }
 
   const { statusCode, message } = mapDatabaseError(err);
+  if (statusCode >= 500) {
+    console.error(
+      `[ERROR] ${statusCode} ${req?.method || ''} ${req?.originalUrl || ''}: ${err?.message || 'Unknown error'}`
+    );
+  }
+
   return res.status(statusCode).json({
     success: false,
     message,

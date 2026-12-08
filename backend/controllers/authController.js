@@ -45,6 +45,21 @@ async function register(req, res, next) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    const trimmedPhone = typeof phone === 'string' ? phone.trim() : undefined;
+    if (trimmedPhone && !/^[+\d\s()-]{7,20}$/.test(trimmedPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid phone number',
+      });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Always force role to 'customer'; ignore any role provided by client
@@ -52,7 +67,7 @@ async function register(req, res, next) {
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      phone: typeof phone === 'string' ? phone.trim() : undefined,
+      phone: trimmedPhone || undefined,
       role: 'customer',
     });
 
