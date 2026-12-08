@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { login as loginRequest } from '../services/api';
 
 function LoginPage() {
   const { token, role: currentRole, login } = useContext(AuthContext);
@@ -8,15 +9,16 @@ function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('customer');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   if (token) {
     return <Navigate to={currentRole === 'agent' ? '/agent' : '/book'} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     if (!email.trim() || !password.trim()) {
       setError('Please enter both email and password.');
@@ -24,13 +26,24 @@ function LoginPage() {
     }
 
     setError('');
-    const customerData = {
-      name: email.split('@')[0],
-      email: email.trim(),
-    };
+    setSubmitting(true);
 
-    login(customerData, 'swiftparcel-session-token', role);
-    navigate(role === 'agent' ? '/agent' : '/book');
+    try {
+      const result = await loginRequest({
+        email: email.trim(),
+        password,
+      });
+
+      const userData = result.data;
+      login(userData, result.token, userData.role);
+      navigate(userData.role === 'agent' ? '/agent' : '/book');
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Unable to sign in. Please check your credentials.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -70,20 +83,12 @@ function LoginPage() {
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="login-role">Role</label>
-            <select
-              id="login-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="customer">Customer</option>
-              <option value="agent">Agent</option>
-            </select>
-          </div>
-
-          <button type="submit" className="btn-primary btn-full">
-            Login
+          <button
+            type="submit"
+            className="btn-primary btn-full"
+            disabled={submitting}
+          >
+            {submitting ? 'Signing in...' : 'Login'}
           </button>
         </form>
       </div>
