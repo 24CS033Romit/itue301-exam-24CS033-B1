@@ -49,3 +49,15 @@ Configured in `backend/server.js` in strict execution order:
 **Level: Level 2 (HTTP Verbs + Resource URIs + Status Codes)**
 
 This API uses resource-oriented URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v1/parcels/my`) paired with proper HTTP methods (`GET`, `POST`, `PATCH`) and semantic HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not reach Level 3 because responses return structured JSON data without hypermedia (`HATEOAS`) action links.
+
+---
+
+## Frontend Lazy Loading & Performance Evidence (`npm run build`)
+
+`AgentPanel` is code-split using `React.lazy()` and `<Suspense fallback={...}>` in `frontend/src/App.jsx`, emitting a dedicated chunk (`dist/assets/AgentPanel-Cyc4fVd6.js`, `0.63 kB` / `0.35 kB` gzip) that is downloaded only when an authenticated agent navigates to `/agent`.
+
+| Build | Main JS bundle size |
+| :--- | :--- |
+| Before lazy loading | `328.88 kB` (`106.70 kB` gzip) — `dist/assets/index-JhK5r3hK.js` |
+| After lazy loading | `330.30 kB` (`107.32 kB` gzip) — `dist/assets/index-CuK2vOld.js` (+ `AgentPanel-Cyc4fVd6.js`: `0.63 kB`) |
+

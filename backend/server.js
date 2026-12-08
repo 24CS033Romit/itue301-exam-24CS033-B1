@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const cors = require('cors');
 const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -12,7 +13,8 @@ const app = express();
 // 1. Global request logger
 app.use(requestLogger);
 
-// 2. JSON body parser
+// 2. CORS & JSON body parser
+app.use(cors());
 app.use(express.json());
 
 // 3. API routers
